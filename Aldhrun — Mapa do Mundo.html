@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Aldhrun — Mapa do Mundo</title>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=EB+Garamond:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0b0a0c;--pn:#16141a;--tx:#d9cfb8;--ouro:#b8964a;--sg:#8b1e1e;--gelo:#7fb6cf;--bd:#3a3428;box-sizing:border-box}
+@media (prefers-color-scheme:dark){:root{--bg:#0b0a0c}}
+*{box-sizing:inherit}html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--tx);font-family:'EB Garamond',Georgia,serif;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+header{padding:8px 14px;border-bottom:1px solid var(--bd);display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:linear-gradient(#1c1a20,#121014)}
+h1{font:700 1.15rem Cinzel,serif;color:var(--ouro);margin:0;letter-spacing:.12em;flex:1}
+button{background:#1d1a14;color:var(--ouro);border:1px solid var(--ouro);font:500 .8rem Cinzel,serif;padding:5px 10px;cursor:pointer;border-radius:2px}
+button:hover{background:var(--sg);color:#fff}
+main{flex:1;display:flex;min-height:0}
+#mapa{flex:1;min-width:0;position:relative;overflow:hidden;touch-action:none;cursor:grab}
+#mapa svg{width:100%;height:100%;display:block}
+aside{width:320px;background:var(--pn);border-left:1px solid var(--bd);padding:14px;overflow:auto}
+aside h2{font:700 1.2rem Cinzel,serif;color:var(--ouro);margin:0 0 4px}
+.tag{font:.75rem Cinzel,serif;letter-spacing:.1em;text-transform:uppercase;color:var(--gelo)}
+aside h3{font:700 .85rem Cinzel,serif;color:#c46a5a;margin:14px 0 2px}
+aside p{margin:4px 0;line-height:1.45}
+.leg{display:flex;flex-wrap:wrap;gap:6px 12px;margin-top:14px;padding-top:10px;border-top:1px solid var(--bd);font-size:.85rem}
+.leg label{cursor:pointer;display:flex;align-items:center;gap:5px}
+.leg i{width:11px;height:11px;border-radius:50%;display:inline-block}
+.mk{cursor:pointer}.mk circle{stroke:#000;stroke-width:2;transition:r .15s}
+.mk:hover circle,.mk.on circle{r:11;stroke:#fff}
+.mk text{font:600 11px Cinzel,serif;fill:#e8dcc0;paint-order:stroke;stroke:#000;stroke-width:3px;pointer-events:none}
+@media(max-width:700px){main{flex-direction:column}aside{width:100%;height:38%;border-left:0;border-top:1px solid var(--bd)}}
+</style></head><body>
+<header><h1>ALDHRUN · Era do Crepúsculo Cinzento</h1>
+<button onclick="zoom(.7)">+</button><button onclick="zoom(1.4)">−</button><button onclick="reset()">Centrar</button><button onclick="salvarMapa()" id="sv">Salvar</button></header>
+<main><div id="mapa"></div>
+<aside><h2 id="pn">Selecione um local</h2><div class="tag" id="pt">Toque num marcador</div>
+<p id="pd"><i>Cinzas caem sobre o mapa. Cada marcador guarda um perigo e uma promessa.</i></p>
+<div id="pdet"></div><div class="leg" id="leg"></div></aside></main>
+<script>
+const MUNDO={nome:"Aldhrun",era:"Quarta Era — Crepúsculo Cinzento",
+tipos:{cidade:["Cidade","#c9a24b"],fortaleza:["Fortaleza","#8fa3b0"],ruina:["Ruína","#9a79b8"],masmorra:["Masmorra","#b0302a"],santuario:["Santuário","#7fc4e0"],proibida:["Zona Proibida","#e6e6e6"]},
+locais:[
+{id:"valdrek",nome:"Cidadela de Valdrek",tipo:"cidade",regiao:"Coração de Valdrek",x:500,y:360,desc:"Muralhas de basalto manchadas de fuligem; sinos de ferro dobram a cada alvorada e cheiram a cinza úmida.",gancho:"O rei oco não morre nem governa. Alguém precisa decidir quem ocupa o trono vazio.",perigo:"Intriga de nobres, Ocos nos esgotos."},
+{id:"ponte",nome:"Ponte dos Sinos Mudos",tipo:"fortaleza",regiao:"Marcas do Sul",x:420,y:450,desc:"Fortaleza-ponte sobre o rio Nenhum, sinos sem badalo balançam ao vento como enforcados.",gancho:"A guarnição parou de enviar relatórios há três luas, mas as tochas seguem acesas.",perigo:"Cavaleiros Ocos, névoa que apaga lembranças."},
+{id:"sylvareth",nome:"Sylvareth, Cidade-Árvore",tipo:"cidade",regiao:"Bosque Pálido",x:250,y:250,desc:"Plataformas de raízes brancas, lanternas de resina, silêncio de funeral permanente.",gancho:"Os elfos oferecem passagem a quem trouxer uma semente da Última Brasa.",perigo:"Arqueiros da Vigília, ervas alucinógenas."},
+{id:"khazrum",nome:"Khazrum, Forja Abissal",tipo:"cidade",regiao:"Picos de Durn",x:700,y:150,desc:"Cidade escavada em direção ao fundo; martelos soam como batimentos de coração gigante.",gancho:"Os anões forjam armas sem pedir nome, mas a forja funda tem sido selada por dentro.",perigo:"Gases, cultos ao Fundo, golens."},
+{id:"ossaria",nome:"Catacumbas de Ossária",tipo:"masmorra",regiao:"Planalto dos Ossos",x:560,y:200,desc:"Corredores de crânios polidos, incenso rançoso e cantos de monges que nunca descansam.",gancho:"Um relicário com a última relíquia de Santa Merel foi roubado por dentro.",perigo:"Monges Ocos, armadilhas de fé."},
+{id:"aethmorn",nome:"Ruínas de Aeth-Morn",tipo:"ruina",regiao:"Planícies Esquecidas",x:330,y:420,desc:"Colunas partidas cobertas de líquen cinzento; o vento sussurra nomes que ninguém lembra.",gancho:"Sob o altar jaz um mapa dos Tronos Antigos, e alguém já o procura.",perigo:"Fantasmas, saqueadores armados."},
+{id:"brasa",nome:"Santuário da Última Brasa",tipo:"santuario",regiao:"Colinas Sagradas",x:480,y:250,desc:"Uma fogueira que nunca se apaga arde em círculo de pedras; o ar cheira a madeira e esperança cansada.",gancho:"A Brasa enfraquece. Os peregrinos pedem escolta para trazer lenha da Floresta Negra.",perigo:"Hordas atraídas pela luz."},
+{id:"nhal",nome:"Palafitas de Nhal",tipo:"cidade",regiao:"Pântano de Nhal",x:300,y:560,desc:"Casas sobre estacas, lampiões verdes, neblina que pinga das cordas e das lembranças.",gancho:"Os pescadores trazem ossos nas redes: ossos de gente que ainda caminha.",perigo:"Febre do charco, mortos-vivos aquáticos."},
+{id:"sahrim",nome:"Mar de Vidro de Sahrim",tipo:"proibida",regiao:"Deserto de Sahrim",x:780,y:470,desc:"Areia fundida em vidro negro por um fogo que ninguém viu; reflexos mostram rostos errados.",gancho:"Os clãs pagam fortunas por fragmentos que lembram vozes de antes do Cataclismo.",perigo:"Calor mortal, miragens que matam."},
+{id:"afogado",nome:"Torre do Rei Afogado",tipo:"ruina",regiao:"Costa Ocidental",x:150,y:420,desc:"Torre inclinada, metade engolida pelo mar, cheia de algas e coroas enferrujadas.",gancho:"A maré baixa abre uma porta submersa a cada sete dias.",perigo:"Afogados, correnteza, sereias famintas."},
+{id:"orrin",nome:"Abismo de Orrin",tipo:"proibida",regiao:"Terras Partidas",x:640,y:310,desc:"Fenda sem fundo de onde sobe um vento morno e o som de milhares de sinos distantes.",gancho:"A Maldição nasceu aqui; quem desce volta sem sombra, ou não volta.",perigo:"Perda de Humanidade, quedas, o Chamado."},
+{id:"cervo",nome:"Cripta do Cervo Negro",tipo:"masmorra",regiao:"Floresta Negra",x:380,y:330,desc:"Entrada entre raízes tortas, ossos de cervos pendurados como sinos, musgo que parece pele.",gancho:"Lá repousa a lança de Vael, cobiçada por três facções.",perigo:"Armadilhas de caçador, o Cervo Oco."}
+]};
+const NS="http://www.w3.org/2000/svg",$=i=>document.getElementById(i),W=1000,H=700;
+let vb={x:0,y:0,w:W,h:H},sel=null,vis={};Object.keys(MUNDO.tipos).forEach(k=>vis[k]=true);
+const el=(t,a,p)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e};
+const rnd=(s=>()=>(s=(s*16807)%2147483647)/2147483647)(7);
+const svg=el("svg",{viewBox:"0 0 1000 700",preserveAspectRatio:"xMidYMid slice"});$("mapa").appendChild(svg);
+svg.innerHTML=`<defs>
+<radialGradient id="mar" cx="50%" cy="50%" r="75%"><stop offset="0" stop-color="#14262f"/><stop offset="1" stop-color="#070d12"/></radialGradient>
+<linearGradient id="terra" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4a4130"/><stop offset=".6" stop-color="#352f25"/><stop offset="1" stop-color="#2a2620"/></linearGradient>
+<filter id="rug" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".02 .03" numOctaves="4" seed="4" result="n"/><feColorMatrix in="n" type="matrix" values="0 0 0 0 .1  0 0 0 0 .08  0 0 0 0 .05  0 0 0 .55 0"/><feComposite in2="SourceGraphic" operator="in"/></filter>
+<filter id="som"><feDropShadow dx="0" dy="4" stdDeviation="6" flood-color="#000" flood-opacity=".8"/></filter>
+<pattern id="dune" width="10" height="10" patternUnits="userSpaceOnUse"><path d="M0 8Q5 3 10 8" stroke="#8c6a36" fill="none" stroke-width="1"/></pattern>
+<pattern id="pant" width="12" height="12" patternUnits="userSpaceOnUse"><path d="M2 8h8M5 5h2" stroke="#4d6b4a" stroke-width="1.2"/></pattern>
+<radialGradient id="vig" cx="50%" cy="50%" r="70%"><stop offset=".6" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".75"/></radialGradient></defs>
+<rect width="1000" height="700" fill="url(#mar)"/>`;
+const g=el("g",{},svg);
+const C="M120 300C100 200 220 120 340 130C420 60 600 70 700 100C820 90 900 180 880 300C930 400 860 520 760 560C700 640 520 650 420 620C300 640 160 600 140 500C90 440 110 360 120 300Z";
+el("path",{d:C,fill:"url(#terra)",stroke:"#6b5a32","stroke-width":3,filter:"url(#som)"},g);
+el("path",{d:C,fill:"#000",filter:"url(#rug)",opacity:.6},g);
+el("path",{d:"M600 450L880 420L860 540L700 600Z",fill:"url(#dune)",opacity:.9},g);
+el("path",{d:"M200 520Q300 500 380 540Q360 610 260 610Q190 590 200 520Z",fill:"#2b3a2c",opacity:.75},g);
+el("path",{d:"M200 520Q300 500 380 540Q360 610 260 610Q190 590 200 520Z",fill:"url(#pant)"},g);
+[["M700 160C660 220 600 250 560 330C540 400 500 430 470 520C450 570 430 600 420 625","#2f5568"],["M300 250C340 290 380 320 430 380C450 420 440 480 420 540","#2f5568"],["M640 310C700 340 760 360 820 440","#2f5568"]].forEach(r=>el("path",{d:r[0],fill:"none",stroke:r[1],"stroke-width":3.5,"stroke-linecap":"round",opacity:.9},g));
+for(let i=0;i<46;i++){const cx=600+rnd()*220,cy=95+rnd()*100,s=10+rnd()*16;el("path",{d:`M${cx-s} ${cy+s}L${cx} ${cy-s}L${cx+s} ${cy+s}Z`,fill:"#5a5a62",stroke:"#1a1a1e","stroke-width":1.2},g);el("path",{d:`M${cx-s*.35} ${cy-s*.45}L${cx} ${cy-s}L${cx+s*.35} ${cy-s*.45}Z`,fill:"#d9dde0"},g)}
+for(let i=0;i<70;i++){const cx=170+rnd()*260,cy=180+rnd()*220;if(Math.hypot(cx-250,cy-250)<30)continue;el("circle",{cx,cy,r:5+rnd()*5,fill:i%3?"#1f3524":"#2a4630",stroke:"#0b140d"},g)}
+el("rect",{width:1000,height:700,fill:"url(#vig)","pointer-events":"none"},svg);
+const ml=el("g",{},svg);
+MUNDO.locais.forEach(l=>{const c=MUNDO.tipos[l.tipo][1];const m=el("g",{class:"mk",id:"mk-"+l.id,transform:`translate(${l.x} ${l.y})`},ml);el("circle",{r:8,fill:c},m);const t=el("text",{x:13,y:4},m);t.textContent=l.nome;m.addEventListener("click",e=>{e.stopPropagation();abrir(l.id)});m.addEventListener("pointerdown",e=>e.stopPropagation())});
+function abrir(id){sel=id;const l=MUNDO.locais.find(a=>a.id===id);document.querySelectorAll(".mk").forEach(m=>m.classList.toggle("on",m.id==="mk-"+id));
+$("pn").textContent=l.nome;$("pt").textContent=MUNDO.tipos[l.tipo][0]+" · "+l.regiao;$("pd").textContent=l.desc;
+$("pdet").innerHTML=`<h3>Gancho de aventura</h3><p>${l.gancho}</p><h3>Perigo</h3><p>${l.perigo}</p>`}
+$("leg").innerHTML=Object.entries(MUNDO.tipos).map(([k,v])=>`<label><input type="checkbox" checked data-k="${k}"><i style="background:${v[1]}"></i>${v[0]}</label>`).join("");
+$("leg").addEventListener("change",e=>{vis[e.target.dataset.k]=e.target.checked;filtrar()});
+function filtrar(){MUNDO.locais.forEach(l=>$("mk-"+l.id).style.display=vis[l.tipo]?"":"none")}
+function ap(){svg.setAttribute("viewBox",`${vb.x} ${vb.y} ${vb.w} ${vb.h}`)}
+function zoom(f,cx,cy){cx=cx??vb.x+vb.w/2;cy=cy??vb.y+vb.h/2;const w=Math.min(W*1.2,Math.max(150,vb.w*f)),k=w/vb.w;vb.x=cx-(cx-vb.x)*k;vb.y=cy-(cy-vb.y)*k;vb.w=w;vb.h*=k;ap()}
+function reset(){vb={x:0,y:0,w:W,h:H};ap()}
+const mp=$("mapa");
+function pt(e){const r=svg.getBoundingClientRect(),s=Math.max(r.width/vb.w,r.height/vb.h);return{x:vb.x+(e.clientX-r.left-(r.width-vb.w*s)/2)/s,y:vb.y+(e.clientY-r.top-(r.height-vb.h*s)/2)/s,s}}
+mp.addEventListener("wheel",e=>{e.preventDefault();const p=pt(e);zoom(e.deltaY>0?1.12:.89,p.x,p.y)},{passive:false});
+let ps={},dr=null,pd=0;
+mp.addEventListener("pointerdown",e=>{ps[e.pointerId]=e;dr={x:e.clientX,y:e.clientY};pd=0;mp.style.cursor="grabbing"});
+mp.addEventListener("pointermove",e=>{if(!ps[e.pointerId])return;ps[e.pointerId]=e;const ids=Object.keys(ps);
+if(ids.length===2){const a=ps[ids[0]],b=ps[ids[1]],d=Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY);if(pd){const p=pt({clientX:(a.clientX+b.clientX)/2,clientY:(a.clientY+b.clientY)/2});zoom(pd/d,p.x,p.y)}pd=d;return}
+const s=pt(e).s;vb.x-=(e.clientX-dr.x)/s;vb.y-=(e.clientY-dr.y)/s;dr={x:e.clientX,y:e.clientY};ap()});
+const fim=e=>{delete ps[e.pointerId];pd=0;mp.style.cursor="grab"};
+mp.addEventListener("pointerup",fim);mp.addEventListener("pointercancel",fim);
+function salvarMapa(){const est={versao:"1.0",mundo:MUNDO.nome,vb,selecionado:sel,filtros:vis,salvo_em:new Date().toISOString()};
+try{localStorage.setItem("mapa_aldhrun",JSON.stringify(est));$("sv").textContent="Salvo ✓"}catch(e){$("sv").textContent="Sem storage"}setTimeout(()=>$("sv").textContent="Salvar",1500);return est}
+try{const s=JSON.parse(localStorage.getItem("mapa_aldhrun")||"null");if(s){vb=s.vb;Object.assign(vis,s.filtros||{});document.querySelectorAll("#leg input").forEach(i=>i.checked=vis[i.dataset.k]);filtrar();ap();if(s.selecionado)abrir(s.selecionado)}}catch(e){}
+</script></body></html>
