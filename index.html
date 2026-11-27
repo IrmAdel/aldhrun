@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Aldhrun — Painel de Mestre</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=EB+Garamond:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>ALDHRUN · Painel de Mestre</h1>
+  <nav id="abas">
+    <button data-aba="dashboard" class="on">🏠 Dashboard</button>
+    <button data-aba="fichas">🧙 Fichas</button>
+    <button data-aba="npcs">👥 NPCs</button>
+    <button data-aba="bestiario">👹 Bestiário</button>
+    <button data-aba="combate">⚔️ Combate</button>
+    <button data-aba="dados">🎲 Dados</button>
+    <button data-aba="diario">📖 Diário</button>
+    <button data-aba="mapas">🗺️ Mapas</button>
+    <button data-aba="inventario">🎒 Inventário</button>
+    <button data-aba="config">⚙️ Config</button>
+  </nav>
+</header>
+
+<main>
+  <!-- DASHBOARD -->
+  <section id="aba-dashboard" class="aba on">
+    <h2>Visão Geral</h2>
+    <div class="grid">
+      <div class="card"><h3>Sessão Atual</h3><p id="dash-sessao">—</p></div>
+      <div class="card"><h3>Jogadores Ativos</h3><p id="dash-jogadores">0</p></div>
+      <div class="card"><h3>Ganchos Abertos</h3><p id="dash-ganchos">0</p></div>
+      <div class="card"><h3>Corrupção Média</h3><p id="dash-corrupcao">0</p></div>
+    </div>
+    <h3>Atalhos</h3>
+    <div class="atalhos">
+      <button onclick="irPara('fichas')">+ Nova Ficha</button>
+      <button onclick="irPara('combate')">Iniciar Combate</button>
+      <button onclick="irPara('dados')">Rolar Dado</button>
+      <button onclick="irPara('diario')">Nova Sessão</button>
+    </div>
+    <h3>Log de Alterações</h3>
+    <ul id="dash-log" class="log"></ul>
+  </section>
+
+  <!-- FICHAS -->
+  <section id="aba-fichas" class="aba">
+    <h2>Fichas de Jogadores</h2>
+    <div class="barra">
+      <input id="busca-fichas" placeholder="Buscar por nome ou classe...">
+      <button onclick="novaFicha()">+ Nova Ficha</button>
+    </div>
+    <div id="lista-fichas" class="lista"></div>
+  </section>
+
+  <!-- NPCs -->
+  <section id="aba-npcs" class="aba">
+    <h2>NPCs e Facções</h2>
+    <div class="barra">
+      <input id="busca-npcs" placeholder="Buscar NPC...">
+      <button onclick="novoNPC()">+ Novo NPC</button>
+    </div>
+    <div id="lista-npcs" class="lista"></div>
+  </section>
+
+  <!-- BESTIÁRIO -->
+  <section id="aba-bestiario" class="aba">
+    <h2>Bestiário</h2>
+    <div class="barra">
+      <input id="busca-best" placeholder="Buscar criatura...">
+      <select id="filtro-nd"><option value="">Todo ND</option></select>
+      <select id="filtro-tipo"><option value="">Todo tipo</option></select>
+    </div>
+    <div id="lista-best" class="lista"></div>
+  </section>
+
+  <!-- COMBATE -->
+  <section id="aba-combate" class="aba">
+    <h2>Tracker de Combate</h2>
+    <div class="barra">
+      <button onclick="novoCombate()">+ Novo Combate</button>
+      <button onclick="proximoTurno()">Próximo Turno</button>
+      <span id="combate-rodada">Rodada: —</span>
+    </div>
+    <div id="lista-combate" class="lista"></div>
+    <h3>Log de Combate</h3>
+    <ul id="log-combate" class="log"></ul>
+  </section>
+
+  <!-- DADOS -->
+  <section id="aba-dados" class="aba">
+    <h2>Rolador de Dados</h2>
+    <div class="dados-grid" id="dados-botoes"></div>
+    <div class="barra">
+      <label>Modificador: <input type="number" id="dado-mod" value="0"></label>
+      <label><input type="checkbox" id="dado-vant"> Vantagem</label>
+      <label><input type="checkbox" id="dado-desv"> Desvantagem</label>
+    </div>
+    <h3>Histórico</h3>
+    <ul id="log-dados" class="log"></ul>
+  </section>
+
+  <!-- DIÁRIO -->
+  <section id="aba-diario" class="aba">
+    <h2>Diário de Campanha</h2>
+    <button onclick="novaSessao()">+ Nova Sessão</button>
+    <div id="lista-diario" class="lista"></div>
+  </section>
+
+  <!-- MAPAS -->
+  <section id="aba-mapas" class="aba">
+    <h2>Mapas</h2>
+    <div class="barra">
+      <button onclick="abrirMapa('mundial')">Mapa Mundial</button>
+      <button onclick="abrirMapa('locais')">Mapas Locais</button>
+    </div>
+    <div id="mapa-embed"></div>
+    <h3>Rascunho ASCII</h3>
+    <textarea id="ascii-map" rows="10" placeholder="Desenhe aqui..."></textarea>
+    <button onclick="salvarASCII()">Salvar Rascunho</button>
+  </section>
+
+  <!-- INVENTÁRIO -->
+  <section id="aba-inventario" class="aba">
+    <h2>Inventário do Grupo</h2>
+    <div class="barra">
+      <label>Almas: <input type="number" id="almas-grupo" value="0"></label>
+      <button onclick="addItemGrupo()">+ Item</button>
+    </div>
+    <div id="lista-inventario" class="lista"></div>
+  </section>
+
+  <!-- CONFIG -->
+  <section id="aba-config" class="aba">
+    <h2>Configurações</h2>
+    <div class="barra">
+      <button onclick="exportarJSON()">Exportar JSON</button>
+      <input type="file" id="import-file" accept=".json" onchange="importarJSON(event)">
+      <button onclick="limparDados()">Limpar Dados</button>
+      <button onclick="toggleTema()">Alternar Tema</button>
+    </div>
+    <p id="config-msg"></p>
+  </section>
+</main>
+
+<script src="app.js"></script>
+</body>
+</html>
