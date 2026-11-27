@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Aldhrun — Mapas Locais</title>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=EB+Garamond:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0b0a0c;--pn:#16141a;--tx:#d9cfb8;--ouro:#b8964a;--sg:#8b1e1e;--gelo:#7fb6cf;--bd:#3a3428;box-sizing:border-box}
+*{box-sizing:inherit}html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--tx);font-family:'EB Garamond',Georgia,serif;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+header{padding:8px 14px;border-bottom:1px solid var(--bd);display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:linear-gradient(#1c1a20,#121014)}
+h1{font:700 1.05rem Cinzel,serif;color:var(--ouro);margin:0;letter-spacing:.1em;flex:1;min-width:180px}
+button{background:#1d1a14;color:var(--ouro);border:1px solid var(--ouro);font:500 .75rem Cinzel,serif;padding:5px 9px;cursor:pointer;border-radius:2px}
+button:hover{background:var(--sg);color:#fff}
+button.on{background:var(--sg);color:#fff}
+#abas{display:flex;gap:4px;flex-wrap:wrap}
+main{flex:1;display:flex;min-height:0}
+#mapa{flex:1;min-width:0;position:relative;overflow:hidden;touch-action:none;cursor:grab;background:radial-gradient(circle at 50% 40%,#1a171e,#0b0a0c)}
+#mapa svg{width:100%;height:100%;display:block}
+aside{width:300px;background:var(--pn);border-left:1px solid var(--bd);padding:12px;overflow:auto}
+aside h2{font:700 1.1rem Cinzel,serif;color:var(--ouro);margin:0 0 4px}
+.tag{font:.7rem Cinzel,serif;letter-spacing:.1em;text-transform:uppercase;color:var(--gelo)}
+aside h3{font:700 .8rem Cinzel,serif;color:#c46a5a;margin:12px 0 2px}
+aside p{margin:4px 0;line-height:1.4;font-size:.95rem}
+.sala{cursor:pointer}.sala rect{stroke:#000;stroke-width:1.5;transition:filter .15s}
+.sala:hover rect,.sala.on rect{filter:brightness(1.5)}
+.sala text{font:600 9px Cinzel,serif;fill:#e8dcc0;paint-order:stroke;stroke:#000;stroke-width:2.5px;pointer-events:none}
+.nevoa{fill:#0b0a0c;opacity:.92;pointer-events:none}
+@media(max-width:700px){main{flex-direction:column}aside{width:100%;height:40%;border-left:0;border-top:1px solid var(--bd)}}
+</style></head><body>
+<header><h1>ALDHRUN · MAPAS LOCAIS</h1>
+<div id="abas"></div>
+<button onclick="exportar()">Exportar JSON</button></header>
+<main><div id="mapa"></div>
+<aside><h2 id="pn">Selecione uma sala</h2><div class="tag" id="pt">Toque num marcador</div>
+<p id="pd"><i>Névoa de guerra ativa. O Mestre revela cada sala.</i></p>
+<div id="pdet"></div></aside></main>
+<script>
+const MAPAS_LOCAIS={
+ vila:{nome:"Vila de Cinzas (inicial)",svgW:600,svgH:420,
+ salas:[
+  {id:"praca",nome:"Praça da Fogueira",x:250,y:180,w:100,h:80,tipo:"social",desc:"Fogueira central, bancos de pedra, cheiro de pão e cinza.",inimigos:"—",tesouro:"—",gancho:"Irmã Merel pede ajuda."},
+  {id:"taverna",nome:"Taverna do Sino Rachado",x:100,y:80,w:90,h:70,tipo:"social",desc:"Mesas tortas, sino na parede, cerveja aguada.",inimigos:"—",tesouro:"10 Almas no balcão",gancho:"Rumor sobre a Ponte."},
+  {id:"ferreiro",nome:"Ferreiro de Kael",x:400,y:80,w:90,h:70,tipo:"social",desc:"Forja pequena, cheiro de metal quente.",inimigos:"—",tesouro:"Arma comum (100 Almas)",gancho:"Kael vende Lâmina Ferrugem-Dourada."},
+  {id:"capela",nome:"Capela da Brasa",x:250,y:320,w:100,h:70,tipo:"santuario",desc:"Altar simples, Brasa menor acesa.",inimigos:"—",tesouro:"Brasa-Semente (1)",gancho:"Ritual de Sanidade disponível."},
+  {id:"esgoto",nome:"Boca do Esgoto",x:500,y:300,w:70,h:60,tipo:"combate",desc:"Grelha enferrujada, cheiro de podre.",inimigos:"1d4 Ratos Cinéreos",tesouro:"20 Almas",gancho:"Lorde Harrow contrata limpeza."},
+  {id:"portao",nome:"Portão Leste",x:520,y:180,w:60,h:60,tipo:"saida",desc:"Portão de madeira reforçada, guarda sonolento.",inimigos:"—",tesouro:"—",gancho:"Saída para a estrada."}
+ ]},
+ masmorra:{nome:"Catacumbas de Ossária",svgW:600,svgH:480,
+ salas:[
+  {id:"entrada",nome:"Entrada dos Crânios",x:260,y:40,w:80,h:60,tipo:"entrada",desc:"Arco de crânios polidos, incenso rançoso.",inimigos:"—",tesouro:"—",gancho:"Cheiro de vela recente."},
+  {id:"corredor",nome:"Corredor dos Monges",x:260,y:130,w:80,h:90,tipo:"corredor",desc:"Paredes com nichos vazios.",inimigos:"1 Monge Oco",tesouro:"—",gancho:"Canto fúnebre ao longe."},
+  {id:"relicario",nome:"Relicário de Santa Merel",x:400,y:160,w:100,h:80,tipo:"tesouro",desc:"Vitrine quebrada, incenso derramado.",inimigos:"1d3 Monges Ocos",tesouro:"Brasa-Semente (1)",gancho:"Relíquia roubada por dentro."},
+  {id:"armadilha",nome:"Sala das Falanges",x:120,y:200,w:80,h:70,tipo:"armadilha",desc:"Chão de falanges, fios de cabelo.",inimigos:"—",tesouro:"30 Almas",gancho:"Armadilha: DES CD 13 ou 1d6."},
+  {id:"cripta",nome:"Cripta Profunda",x:260,y:300,w:100,h:90,tipo:"combate",desc:"Escuridão, cheiro de terra e ferro.",inimigos:"1 Espectro de Aeth-Morn",tesouro:"Amuleto do Sino Mudo (20%)",gancho:"Espectro sussurra nomes."},
+  {id:"saida",nome:"Passagem Secreta",x:420,y:340,w:70,h:60,tipo:"saida",desc:"Porta de pedra atrás de um sarcófago.",inimigos:"—",tesouro:"—",gancho:"Leva à Ponte dos Sinos."}
+ ]},
+ fortaleza:{nome:"Ponte dos Sinos Mudos",svgW:640,svgH:460,
+ salas:[
+  {id:"portao",nome:"Portão da Ponte",x:40,y:180,w:90,h:80,tipo:"entrada",desc:"Tochas acesas, guarda desaparecido.",inimigos:"—",tesouro:"—",gancho:"Silêncio antinatural."},
+  {id:"patio",nome:"Pátio dos Sinos",x:170,y:160,w:110,h:100,tipo:"combate",desc:"Sinos sem badalo balançam.",inimigos:"1d4 Servos de Cinza",tesouro:"20 Almas",gancho:"Sinos tocam sozinhos."},
+  {id:"torre",nome:"Torre do Sino",x:320,y:80,w:90,h:100,tipo:"combate",desc:"Escada em espiral, sino gigante.",inimigos:"1 Cavaleiro Oco",tesouro:"Escudo de Madeira Queimada (15%)",gancho:"Sino guarda um segredo."},
+  {id:"capela",nome:"Capela Queimada",x:320,y:240,w:100,h:80,tipo:"santuario",desc:"Altar rachado, cinza no chão.",inimigos:"—",tesouro:"Brasa-Semente (1)",gancho:"Ritual interrompido."},
+  {id:"sala",nome:"Sala do Comando",x:460,y:160,w:110,h:100,tipo:"tesouro",desc:"Mapas, relatórios, selo quebrado.",inimigos:"1 Cavaleiro do Sino (ND 6)",tesouro:"120 Almas + mapa de Orrin",gancho:"Relatórios falam de Orrin."},
+  {id:"portal",nome:"Portal do Abismo",x:520,y:300,w:80,h:70,tipo:"saida",desc:"Fenda escura, vento morno.",inimigos:"—",tesouro:"—",gancho:"Leva a Orrin (Ato III)."}
+ ]}
+};
+const NS="http://www.w3.org/2000/svg",$=i=>document.getElementById(i);
+let mapaAtual="vila",sel=null,visivel={};
+const el=(t,a,p)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e};
+const svg=el("svg",{viewBox:"0 0 600 420",preserveAspectRatio:"xMidYMid meet"});$("mapa").appendChild(svg);
+function carregarMapa(id){mapaAtual=id;const M=MAPAS_LOCAIS[id];svg.setAttribute("viewBox",`0 0 ${M.svgW} ${M.svgH}`);svg.innerHTML="";sel=null;
+ const defs=el("defs",{},svg);
+ defs.innerHTML=`<radialGradient id="fundo" cx="50%" cy="40%" r="70%"><stop offset="0" stop-color="#1a171e"/><stop offset="1" stop-color="#0b0a0c"/></radialGradient><filter id="som"><feDropShadow dx="0" dy="3" stdDeviation="4" flood-color="#000" flood-opacity=".8"/></filter>`;
+ el("rect",{width:M.svgW,height:M.svgH,fill:"url(#fundo)"},svg);
+ const g=el("g",{},svg);
+ // corredores (linhas grossas)
+ const corredores={vila:[[300,220,560,210],[300,220,300,355],[250,140,250,110]],masmorra:[[300,100,300,220],[300,175,400,200],[300,175,160,235],[300,345,420,370]],fortaleza:[[130,220,170,210],[280,210,320,130],[370,130,460,210],[370,280,460,260],[560,260,560,300]]};
+ (corredores[id]||[]).forEach(c=>el("path",{d:`M${c[0]} ${c[1]}L${c[2]} ${c[3]}`,stroke:"#3a3428","stroke-width":12,"stroke-linecap":"round",fill:"none"},g));
+ M.salas.forEach(s=>{const cor=s.tipo==="combate"?"#b0302a":s.tipo==="tesouro"?"#c9a24b":s.tipo==="santuario"?"#7fc4e0":s.tipo==="armadilha"?"#9a79b8":"#5a5240";
+  const sala=el("g",{class:"sala",id:"sala-"+s.id,transform:`translate(${s.x} ${s.y})`},g);
+  el("rect",{width:s.w,height:s.h,rx:4,fill:"#221e28",stroke:cor,"stroke-width":2,filter:"url(#som)"},sala);
+  const t=el("text",{x:s.w/2,y:s.h/2+3,"text-anchor":"middle"},sala);t.textContent=s.nome;
+  sala.addEventListener("click",e=>{e.stopPropagation();abrirSala(s.id)});
+  sala.addEventListener("pointerdown",e=>e.stopPropagation());
+  // névoa de guerra
+  const nv=el("rect",{class:"nevoa",width:s.w,height:s.h,rx:4,id:"nv-"+s.id},sala);
+  if(visivel[id+":"+s.id])nv.style.display="none";
+ });
+ $("pn").textContent=M.nome;$("pt").textContent="Mapa local";$("pd").innerHTML="<i>Toque numa sala para ver detalhes. Use Revelar para tirar a névoa.</i>";$("pdet").innerHTML="";
+}
+function abrirSala(id){const M=MAPAS_LOCAIS[mapaAtual];const s=M.salas.find(a=>a.id===id);sel=id;
+ document.querySelectorAll(".sala").forEach(e=>e.classList.toggle("on",e.id==="sala-"+id));
+ $("pn").textContent=s.nome;$("pt").textContent=s.tipo;
+ $("pd").textContent=s.desc;
+ $("pdet").innerHTML=`<h3>Inimigos</h3><p>${s.inimigos}</p><h3>Tesouro</h3><p>${s.tesouro}</p><h3>Gancho</h3><p>${s.gancho}</p><button onclick="revelar('${id}')" style="margin-top:8px">Revelar sala</button>`;
+}
+function revelar(id){visivel[mapaAtual+":"+id]=true;const nv=$("nv-"+id);if(nv)nv.style.display="none";salvarEstado()}
+function salvarEstado(){try{localStorage.setItem("mapas_aldhrun",JSON.stringify({visivel,mapaAtual}))}catch(e){}}
+function carregarEstado(){try{const s=JSON.parse(localStorage.getItem("mapas_aldhrun")||"null");if(s){visivel=s.visivel||{};return s.mapaAtual}}catch(e){}return null}
+function exportar(){const est={schema:"aldhrun.mapas_locais.v1.1",mapa:mapaAtual,visivel,salvo_em:new Date().toISOString()};
+ const blob=new Blob([JSON.stringify(est,null,2)],{type:"application/json"});const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="aldhrun_mapas_locais.json";a.click();}
+// abas
+Object.entries(MAPAS_LOCAIS).forEach(([id,M])=>{const b=document.createElement("button");b.textContent=M.nome;b.dataset.mapa=id;b.onclick=()=>{carregarMapa(id);document.querySelectorAll("#abas button").forEach(x=>x.classList.toggle("on",x.dataset.mapa===id));salvarEstado()};$("abas").appendChild(b)});
+const inicial=carregarEstado()||"vila";carregarMapa(inicial);document.querySelectorAll("#abas button").forEach(x=>x.classList.toggle("on",x.dataset.mapa===inicial));
+// pan/zoom simples
+let vb={x:0,y:0,w:600,h:420},ps={},dr=null;
+function ap(){svg.setAttribute("viewBox",`${vb.x} ${vb.y} ${vb.w} ${vb.h}`)}
+$("mapa").addEventListener("pointerdown",e=>{ps[e.pointerId]=e;dr={x:e.clientX,y:e.clientY}});
+$("mapa").addEventListener("pointermove",e=>{if(!ps[e.pointerId]||!dr)return;const M=MAPAS_LOCAIS[mapaAtual];const r=svg.getBoundingClientRect();const s=Math.max(r.width/vb.w,r.height/vb.h);
+ vb.x-=(e.clientX-dr.x)/s;vb.y-=(e.clientY-dr.y)/s;dr={x:e.clientX,y:e.clientY};ap()});
+const fim=e=>{delete ps[e.pointerId];dr=null};
+$("mapa").addEventListener("pointerup",fim);$("mapa").addEventListener("pointercancel",fim);
+$("mapa").addEventListener("wheel",e=>{e.preventDefault();const M=MAPAS_LOCAIS[mapaAtual];const r=svg.getBoundingClientRect();const cx=vb.x+(e.clientX-r.left)/r.width*vb.w,cy=vb.y+(e.clientY-r.top)/r.height*vb.h;const f=e.deltaY>0?1.12:.89;const nw=Math.max(150,Math.min(M.svgW*1.2,vb.w*f)),k=nw/vb.w;vb.x=cx-(cx-vb.x)*k;vb.y=cy-(cy-vb.y)*k;vb.w=nw;vb.h*=k;ap()},{passive:false});
+</script></body></html>
